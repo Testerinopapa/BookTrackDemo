@@ -11,7 +11,7 @@ function optionalString(value: unknown): boolean {
   return value === undefined || typeof value === 'string';
 }
 
-function isLibrary(value: unknown): value is LibraryData {
+function hasLibraryShape(value: unknown): value is LibraryData {
   return record(value) && value.version === 1 &&
     Array.isArray(value.books) && value.books.every((book: unknown) =>
       record(book) && typeof book.id === 'string' && typeof book.title === 'string' &&
@@ -24,6 +24,17 @@ function isLibrary(value: unknown): value is LibraryData {
       record(loan) && typeof loan.id === 'string' && typeof loan.bookId === 'string' &&
       typeof loan.borrowerId === 'string' && typeof loan.borrowedAt === 'string' &&
       typeof loan.dueAt === 'string' && (loan.returnedAt === null || typeof loan.returnedAt === 'string'));
+}
+
+function isLibrary(value: unknown): value is LibraryData {
+  if (!hasLibraryShape(value)) return false;
+  const bookIds = new Set(value.books.map(book => book.id));
+  const borrowerIds = new Set(value.borrowers.map(borrower => borrower.id));
+  const loanIds = new Set(value.loans.map(loan => loan.id));
+  return bookIds.size === value.books.length &&
+    borrowerIds.size === value.borrowers.length &&
+    loanIds.size === value.loans.length &&
+    value.loans.every(loan => bookIds.has(loan.bookId) && borrowerIds.has(loan.borrowerId));
 }
 
 export function saveLibrary(data: LibraryData, storage: LibraryStorage = window.localStorage): void {
