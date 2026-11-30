@@ -1,4 +1,18 @@
 :root { font-family: system-ui, sans-serif; color: #172d35; background: #f6f8f8; font-size: 16px; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { padding: 2rem; }
+button { font: inherit; }
+.app-shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { background: #153b40; color: white; padding: 1.5rem 1rem; }
+.brand { font-size: 1.5rem; font-weight: 750; margin: 0 0 2rem 0.75rem; }
+.sidebar nav { display: grid; gap: 0.4rem; }
+.sidebar button { text-align: left; border: 0; border-radius: 0.5rem; padding: 0.75rem; background: transparent; color: #e0efee; cursor: pointer; }
+.sidebar button:hover, .sidebar button[aria-current="page"] { background: #296268; color: white; }
+button:focus-visible { outline: 3px solid #e7b657; outline-offset: 3px; }
+.content { padding: clamp(1rem, 4vw, 3rem); }
+h1 { margin-top: 0; }
+@media (max-width: 650px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar nav { display: flex; flex-wrap: wrap; }
+  .brand { margin-bottom: 0.75rem; }
+}

@@ -3,8 +3,8 @@
 ### Phase 1 — Foundation
 
 - [x] Initialize repository and application
-- [ ] Create navigation and layout
-- [ ] Define TypeScript data models
+- [x] Create navigation and layout
+- [x] Define TypeScript data models
 - [ ] Implement local storage
 - [ ] Create basic dashboard
 
