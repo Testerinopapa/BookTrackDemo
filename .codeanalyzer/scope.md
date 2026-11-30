@@ -5,8 +5,8 @@
 - [x] Initialize repository and application
 - [x] Create navigation and layout
 - [x] Define TypeScript data models
-- [ ] Implement local storage
-- [ ] Create basic dashboard
+- [x] Implement local storage
+- [x] Create basic dashboard
 
 ### Phase 2 — Book management
 

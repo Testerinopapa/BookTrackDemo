@@ -16,3 +16,11 @@ h1 { margin-top: 0; }
   .sidebar nav { display: flex; flex-wrap: wrap; }
   .brand { margin-bottom: 0.75rem; }
 }
+
+.muted { color: #506469; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 1rem; margin: 2rem 0; }
+.metric, .empty-state { background: white; border: 1px solid #dce5e5; border-radius: 0.75rem; padding: 1.25rem; }
+.metric h2 { font-size: 1rem; font-weight: 500; margin: 0; color: #506469; }
+.metric p { margin: 0.5rem 0 0; font-size: 2rem; font-weight: 700; }
+.empty-state h2 { margin-top: 0; font-size: 1.2rem; }
+.error { border: 1px solid #a8473b; padding: 1rem; border-radius: 0.5rem; color: #862d20; background: #fff3f0; }
