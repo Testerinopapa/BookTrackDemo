@@ -15,18 +15,23 @@ export default function App() {
   const [page, setPage] = useState<Page>('Dashboard');
   const [data, setData] = useState<LibraryData | null>(null);
   const [error, setError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
+    setError(false);
     try {
       setData(loadLibrary());
     } catch {
       setError(true);
     }
-  }, []);
+  }, [loadAttempt]);
 
   return (
     <Layout page={page} onNavigate={setPage}>
-      {error && <p role="alert" className="error">Library storage could not be loaded. Existing saved data has not been overwritten.</p>}
+      {error && <div className="error">
+        <p role="alert">Library storage could not be loaded. Existing saved data has not been overwritten.</p>
+        <button type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)}>Retry loading library</button>
+      </div>}
       {page === 'Dashboard' ? (
         data ? <Dashboard data={data} /> : <><h1>Dashboard</h1>{!error && <p role="status">Loading library…</p>}</>
       ) : <><h1>{page}</h1><p>{descriptions[page]}</p></>}
