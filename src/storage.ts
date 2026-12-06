@@ -53,3 +53,31 @@ export function loadLibrary(storage: LibraryStorage = window.localStorage): Libr
   if (!isLibrary(data)) throw new Error('Invalid or unsupported saved library data');
   return data;
 }
+
+// Only version-1 data rejected by the newer integrity rules is eligible.
+export function readRepairableLibrary(storage: LibraryStorage = window.localStorage): string | null {
+  const raw = storage.getItem(STORAGE_KEY);
+  if (raw === null) return null;
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return null; }
+  return hasLibraryShape(data) && !isLibrary(data) ? raw : null;
+}
+
+export function repairLibrary(expectedRaw: string, correctedRaw: string, storage: LibraryStorage = window.localStorage): LibraryData {
+  if (readRepairableLibrary(storage) !== expectedRaw) throw new Error('Saved library changed or is not eligible for repair');
+  const corrected: unknown = JSON.parse(correctedRaw);
+  if (!isLibrary(corrected)) throw new Error('Invalid library data');
+
+  // Preserve the exact original bytes before replacing the active library.
+  let index = 1;
+  let key = `${STORAGE_KEY}.backup.${index}`;
+  let existing = storage.getItem(key);
+  while (existing !== null && existing !== expectedRaw) {
+    key = `${STORAGE_KEY}.backup.${++index}`;
+    existing = storage.getItem(key);
+  }
+  if (existing === null) storage.setItem(key, expectedRaw);
+  if (storage.getItem(STORAGE_KEY) !== expectedRaw) throw new Error('Saved library changed during repair');
+  saveLibrary(corrected, storage);
+  return corrected;
+}

@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const output = mkdtempSync(join(tmpdir(), 'booktrack-storage-'));
 after(() => rmSync(output, { recursive: true, force: true }));
 execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '--strict', '--target', 'ES2022', '--module', 'commonjs', '--outDir', output, 'src/storage.ts', 'src/models.ts'], { cwd: root, stdio: 'inherit' });
-const { loadLibrary, saveLibrary, STORAGE_KEY } = require(join(output, 'storage.js'));
+const { loadLibrary, saveLibrary, STORAGE_KEY, readRepairableLibrary, repairLibrary } = require(join(output, 'storage.js'));
 
 function library() {
   return {
@@ -97,4 +97,69 @@ test('storage access and write errors propagate to the caller', () => {
   const storage = { getItem() { throw error; }, setItem() { throw error; } };
   assert.throws(() => loadLibrary(storage), error);
   assert.throws(() => saveLibrary(library(), storage), error);
+});
+
+function recoveryStorage(raw) {
+  const entries = new Map([[STORAGE_KEY, raw]]);
+  return { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
+}
+
+for (const [name, invalidate] of invalidCases.slice(0, 6)) {
+  test(`explicitly repairs legacy ${name} and backs up the original`, () => {
+    const data = library();
+    invalidate(data);
+    const raw = JSON.stringify(data, null, 2);
+    const storage = recoveryStorage(raw);
+    assert.equal(readRepairableLibrary(storage), raw);
+    assert.equal(storage.getItem(STORAGE_KEY), raw);
+    assert.deepEqual(repairLibrary(raw, JSON.stringify(library()), storage), library());
+    assert.equal(storage.getItem(`${STORAGE_KEY}.backup.1`), raw);
+    assert.deepEqual(loadLibrary(storage), library());
+    assert.equal(readRepairableLibrary(storage), null);
+  });
+}
+
+test('does not offer repair for malformed JSON, unsupported schemas or valid data', () => {
+  for (const raw of ['{broken', JSON.stringify({ ...library(), version: 2 }), JSON.stringify(library()), null]) {
+    assert.equal(readRepairableLibrary(recoveryStorage(raw)), null);
+  }
+});
+
+test('rejects invalid corrections and stale originals without writing', () => {
+  const data = library();
+  data.loans[0].bookId = 'missing';
+  const raw = JSON.stringify(data);
+  const storage = recoveryStorage(raw);
+  assert.throws(() => repairLibrary(raw, raw, storage), /Invalid library data/);
+  assert.throws(() => repairLibrary(raw + ' ', JSON.stringify(library()), storage), /changed/);
+  assert.equal(storage.getItem(STORAGE_KEY), raw);
+  assert.equal(storage.getItem(`${STORAGE_KEY}.backup.1`), null);
+});
+
+test('preserves earlier backups and refuses to replace active data if backup fails', () => {
+  const data = library();
+  data.books.push({ ...data.books[0] });
+  const raw = JSON.stringify(data);
+  const storage = recoveryStorage(raw);
+  storage.setItem(`${STORAGE_KEY}.backup.1`, 'earlier backup');
+  const denied = { getItem: storage.getItem, setItem() { throw new Error('quota exceeded'); } };
+  assert.throws(() => repairLibrary(raw, JSON.stringify(library()), denied), /quota exceeded/);
+  assert.equal(storage.getItem(STORAGE_KEY), raw);
+  repairLibrary(raw, JSON.stringify(library()), storage);
+  assert.equal(storage.getItem(`${STORAGE_KEY}.backup.1`), 'earlier backup');
+  assert.equal(storage.getItem(`${STORAGE_KEY}.backup.2`), raw);
+});
+
+test('retains the original and backup if writing the repaired data fails', () => {
+  const data = library();
+  data.loans[0].borrowerId = 'missing';
+  const raw = JSON.stringify(data);
+  const storage = recoveryStorage(raw);
+  const denied = { getItem: storage.getItem, setItem(key, value) {
+    if (key === STORAGE_KEY) throw new Error('write denied');
+    storage.setItem(key, value);
+  } };
+  assert.throws(() => repairLibrary(raw, JSON.stringify(library()), denied), /write denied/);
+  assert.equal(storage.getItem(STORAGE_KEY), raw);
+  assert.equal(storage.getItem(`${STORAGE_KEY}.backup.1`), raw);
 });
