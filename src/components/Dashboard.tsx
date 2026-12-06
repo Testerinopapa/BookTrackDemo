@@ -2,8 +2,12 @@ import type { LibraryData } from '../models';
 
 export default function Dashboard({ data }: { data: LibraryData }) {
   const activeLoans = data.loans.filter(loan => loan.returnedAt === null);
+  const activeLoansByBook = new Map<string, number>();
+  for (const loan of activeLoans) {
+    activeLoansByBook.set(loan.bookId, (activeLoansByBook.get(loan.bookId) ?? 0) + 1);
+  }
   const availableCopies = data.books.reduce((sum, book) =>
-    sum + Math.max(0, book.totalCopies - activeLoans.filter(loan => loan.bookId === book.id).length), 0);
+    sum + Math.max(0, book.totalCopies - (activeLoansByBook.get(book.id) ?? 0)), 0);
   const metrics = [
     { label: 'Book titles', value: data.books.length },
     { label: 'Available copies', value: availableCopies },
