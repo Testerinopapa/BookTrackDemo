@@ -10,8 +10,10 @@ export default function Dashboard({ data }: { data: LibraryData }) {
     sum + Math.max(0, book.totalCopies - (activeLoansByBook.get(book.id) ?? 0)), 0);
   const metrics = [
     { label: 'Book titles', value: data.books.length },
+    { label: 'Total copies', value: data.books.reduce((sum, book) => sum + book.totalCopies, 0) },
     { label: 'Available copies', value: availableCopies },
     { label: 'Active loans', value: activeLoans.length },
+    { label: 'Completed loans', value: data.loans.length - activeLoans.length },
     { label: 'Borrowers', value: data.borrowers.length },
   ];
   return (
